@@ -1,0 +1,2549 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#63c9ec">
+    <meta name="description" content="Flappy Ambavane — a one-tap sky arcade adventure.">
+    <title>FLAPPY AMBAVANE</title>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./icon.svg" type="image/svg+xml">
+    <style>
+        :root {
+            color-scheme: light;
+            --ink: #17465b;
+            --sky: #70d7f4;
+            --white: #fff;
+            font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Trebuchet MS",
+                system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-synthesis: none;
+            text-rendering: optimizeLegibility;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+        }
+
+        body {
+            display: grid;
+            place-items: center;
+            overflow: hidden;
+            overscroll-behavior: none;
+            color: var(--ink);
+            background:
+                radial-gradient(ellipse at 18% 18%, rgba(255, 255, 255, .76), transparent 28%),
+                radial-gradient(ellipse at 87% 78%, rgba(104, 213, 198, .34), transparent 31%),
+                linear-gradient(150deg, #d9f8ff, #a8eafb 52%, #c2f3df);
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        button {
+            color: inherit;
+            font: inherit;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button:focus-visible {
+            outline: 3px solid #fff;
+            outline-offset: 3px;
+        }
+
+        .cabinet {
+            position: relative;
+            isolation: isolate;
+            width: min(100vw, 520px);
+            height: min(100vh, 940px);
+            height: min(100dvh, 940px);
+            overflow: hidden;
+            background: #70d6f4;
+            box-shadow: 0 22px 70px rgba(24, 91, 117, .24);
+        }
+
+        @media (min-width: 541px) {
+            .cabinet {
+                border: 1px solid rgba(255, 255, 255, .8);
+                border-radius: 32px;
+            }
+        }
+
+        @media (max-width: 540px) {
+            .cabinet {
+                width: 100vw;
+                height: 100vh;
+                height: 100dvh;
+                border-radius: 0;
+                box-shadow: none;
+            }
+        }
+
+        .game-stage {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            touch-action: none;
+            outline: none;
+        }
+
+        #gameCanvas {
+            position: absolute;
+            z-index: 0;
+            inset: 0;
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .sky-glow {
+            position: absolute;
+            z-index: 1;
+            inset: 0;
+            pointer-events: none;
+            background:
+                linear-gradient(180deg, rgba(255, 255, 255, .16), transparent 28%),
+                radial-gradient(ellipse at 50% 47%, transparent 50%, rgba(17, 113, 147, .06));
+        }
+
+        .topbar {
+            position: absolute;
+            z-index: 8;
+            top: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: calc(13px + env(safe-area-inset-top)) 16px 0;
+            pointer-events: none;
+        }
+
+        .brand-lockup,
+        .top-actions {
+            pointer-events: auto;
+        }
+
+        .brand-lockup {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+            color: #14465c;
+            text-shadow: 0 1px rgba(255, 255, 255, .75);
+        }
+
+        .brand-mark {
+            display: grid;
+            flex: 0 0 39px;
+            width: 39px;
+            height: 39px;
+            place-items: center;
+            border: 2px solid rgba(255, 255, 255, .95);
+            border-radius: 13px;
+            background: linear-gradient(145deg, #ffe477, #ffb93f);
+            box-shadow: 0 4px 0 rgba(157, 111, 31, .16);
+        }
+
+        .brand-mark svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        .brand-copy {
+            display: grid;
+            line-height: 1;
+            text-align: left;
+        }
+
+        .brand-copy strong {
+            font-size: 12px;
+            font-weight: 1000;
+            letter-spacing: 1.15px;
+        }
+
+        .brand-copy span {
+            margin-top: 4px;
+            color: #3f7b8f;
+            font-size: 8px;
+            font-weight: 900;
+            letter-spacing: 1.7px;
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .icon-button {
+            display: grid;
+            width: 41px;
+            height: 41px;
+            padding: 0;
+            place-items: center;
+            border: 1px solid rgba(255, 255, 255, .88);
+            border-radius: 14px;
+            color: #205b71;
+            background: rgba(255, 255, 255, .73);
+            box-shadow: 0 4px 12px rgba(35, 102, 125, .11);
+            cursor: pointer;
+            transition: transform .14s ease, background .14s ease, box-shadow .14s ease;
+            backdrop-filter: blur(8px);
+        }
+
+        .icon-button:hover {
+            background: #fff;
+            box-shadow: 0 6px 15px rgba(35, 102, 125, .16);
+        }
+
+        .icon-button:active {
+            transform: translateY(2px) scale(.96);
+        }
+
+        .icon-button svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .icon-button[hidden] {
+            display: none !important;
+        }
+
+        .score-hud {
+            position: absolute;
+            z-index: 5;
+            top: calc(74px + env(safe-area-inset-top));
+            left: 50%;
+            min-width: 122px;
+            padding: 4px 17px 9px;
+            transform: translateX(-50%);
+            border: 1px solid rgba(255, 255, 255, .92);
+            border-radius: 20px;
+            text-align: center;
+            pointer-events: none;
+            background: rgba(255, 255, 255, .68);
+            box-shadow: 0 6px 18px rgba(35, 102, 125, .12);
+            backdrop-filter: blur(8px);
+        }
+
+        .score-hud[hidden],
+        .power-hud[hidden],
+        .power-chip[hidden],
+        .screen[hidden],
+        .record-badge[hidden],
+        .character-preview[hidden],
+        .asset-warning[hidden] {
+            display: none !important;
+        }
+
+        .score-number {
+            color: #fff;
+            font-size: 55px;
+            font-weight: 1000;
+            line-height: .98;
+            letter-spacing: -2px;
+            -webkit-text-stroke: 1.2px #287da0;
+            text-shadow: 0 3px 0 #287da0, 0 5px 0 rgba(22, 81, 108, .14);
+        }
+
+        .score-meta {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 7px;
+            margin-top: 4px;
+            color: #28637a;
+            font-size: 8px;
+            font-weight: 1000;
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+
+        .score-meta span:first-child {
+            padding: 3px 6px;
+            border-radius: 7px;
+            color: #fff;
+            background: #4ebd72;
+        }
+
+        .power-hud {
+            position: absolute;
+            z-index: 6;
+            top: calc(164px + env(safe-area-inset-top));
+            left: 50%;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+            width: calc(100% - 24px);
+            max-width: 360px;
+            transform: translateX(-50%);
+            pointer-events: none;
+        }
+
+        .power-chip {
+            display: flex;
+            flex: 1 1 145px;
+            max-width: 177px;
+            min-width: 0;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 8px;
+            border: 1px solid rgba(255, 255, 255, .9);
+            border-radius: 13px;
+            background: rgba(255, 255, 255, .84);
+            box-shadow: 0 4px 12px rgba(35, 102, 125, .13);
+            backdrop-filter: blur(8px);
+        }
+
+        .power-icon {
+            display: grid;
+            flex: 0 0 26px;
+            width: 26px;
+            height: 26px;
+            place-items: center;
+            border: 1px solid rgba(255, 255, 255, .9);
+            border-radius: 9px;
+            color: #fff;
+            font-size: 17px;
+            font-weight: 1000;
+        }
+
+        .boost-icon {
+            background: linear-gradient(145deg, #4bd6eb, #398dce);
+        }
+
+        .shield-icon {
+            background: linear-gradient(145deg, #ff8290, #e94c69);
+        }
+
+        .power-copy {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .power-copy strong {
+            display: block;
+            overflow: hidden;
+            color: #285d72;
+            font-size: 7px;
+            font-weight: 1000;
+            letter-spacing: .65px;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .power-track {
+            display: block;
+            height: 4px;
+            margin-top: 4px;
+            overflow: hidden;
+            border-radius: 999px;
+            background: rgba(34, 86, 102, .13);
+        }
+
+        .power-track i {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: inherit;
+            transition: width .08s linear;
+        }
+
+        .boost-track i {
+            background: linear-gradient(90deg, #41c9df, #8bdc54);
+        }
+
+        .shield-track i {
+            background: linear-gradient(90deg, #ff8793, #ffd66b);
+        }
+
+        .power-clock {
+            color: #285d72;
+            font-size: 9px;
+            font-weight: 1000;
+            white-space: nowrap;
+        }
+
+        .screen {
+            position: absolute;
+            z-index: 10;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding:
+                calc(79px + env(safe-area-inset-top)) 16px calc(55px + env(safe-area-inset-bottom));
+            pointer-events: none;
+        }
+
+        .title-screen {
+            padding-top: calc(83px + env(safe-area-inset-top));
+        }
+
+        .title-panel,
+        .ready-card,
+        .over-card {
+            pointer-events: auto;
+            border: 1px solid rgba(255, 255, 255, .92);
+            background: linear-gradient(155deg, rgba(255, 255, 255, .79), rgba(255, 255, 255, .58));
+            box-shadow:
+                0 14px 38px rgba(32, 97, 120, .15),
+                inset 0 1px 0 rgba(255, 255, 255, .7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        .title-panel {
+            width: min(100%, 390px);
+            padding: 18px 22px 16px;
+            border-radius: 30px;
+            text-align: center;
+            animation: panel-in .65s cubic-bezier(.2, .8, .2, 1) both;
+        }
+
+        .title-eyebrow {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 7px;
+            color: #34748a;
+            font-size: 9px;
+            font-weight: 1000;
+            letter-spacing: 2px;
+        }
+
+        .title-eyebrow .spark {
+            color: #f1a530;
+            font-size: 15px;
+        }
+
+        .game-title {
+            display: grid;
+            justify-items: center;
+            margin: 9px 0 0;
+            line-height: .83;
+            font-weight: 1000;
+            text-transform: uppercase;
+        }
+
+        .game-title .flappy-word {
+            color: #fff;
+            font-size: clamp(43px, 12vw, 59px);
+            letter-spacing: -2px;
+            -webkit-text-stroke: 1.5px #287da0;
+            text-shadow: 0 4px 0 #287da0, 0 6px 0 rgba(24, 83, 106, .12);
+        }
+
+        .game-title .ambavane-word {
+            margin-top: 7px;
+            color: #ffbd45;
+            font-size: clamp(20px, 6.2vw, 27px);
+            letter-spacing: 3px;
+            -webkit-text-stroke: 1px #a76226;
+            text-shadow: 0 2px 0 #a76226;
+        }
+
+        .hero-art {
+            position: relative;
+            display: grid;
+            height: 135px;
+            margin: 11px 0 3px;
+            place-items: center;
+        }
+
+        /* The supplied character is shown directly, without a frame or crop. */
+        .character-preview {
+            display: block;
+            width: auto;
+            height: auto;
+            max-width: min(100%, 270px);
+            max-height: 132px;
+            object-fit: contain;
+            animation: character-float 2.6s ease-in-out infinite;
+        }
+
+        .asset-warning {
+            max-width: 280px;
+            margin: 4px auto 0;
+            color: #a24949;
+            font-size: 10px;
+            font-weight: 800;
+            line-height: 1.35;
+        }
+
+        .title-description {
+            margin: 6px 0 13px;
+            color: #396f81;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: .1px;
+        }
+
+        .play-button {
+            display: flex;
+            width: 100%;
+            min-height: 57px;
+            align-items: center;
+            justify-content: center;
+            gap: 11px;
+            border: 2px solid rgba(255, 255, 255, .93);
+            border-bottom: 5px solid #d48b28;
+            border-radius: 19px;
+            color: #614017;
+            background: linear-gradient(180deg, #ffe47a, #ffc14d);
+            box-shadow: 0 8px 16px rgba(191, 130, 36, .18);
+            font-size: 19px;
+            font-weight: 1000;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: transform .14s ease, filter .14s ease, box-shadow .14s ease;
+        }
+
+        .play-button:hover {
+            filter: brightness(1.035);
+            box-shadow: 0 10px 20px rgba(191, 130, 36, .22);
+        }
+
+        .play-button:active {
+            transform: translateY(3px);
+            border-bottom-width: 2px;
+        }
+
+        .play-arrow {
+            font-size: 21px;
+            line-height: 1;
+        }
+
+        .best-chip {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 12px;
+            padding: 6px 11px;
+            border: 1px solid rgba(255, 255, 255, .7);
+            border-radius: 999px;
+            color: #537b87;
+            background: rgba(255, 255, 255, .44);
+            font-size: 9px;
+            font-weight: 1000;
+            letter-spacing: 1px;
+        }
+
+        .best-star {
+            color: #eaa52f;
+            font-size: 13px;
+        }
+
+        .best-chip strong {
+            color: #245d71;
+        }
+
+        .ready-screen {
+            align-items: flex-start;
+            justify-content: center;
+            padding:
+                calc(180px + env(safe-area-inset-top)) 18px calc(75px + env(safe-area-inset-bottom));
+        }
+
+        .ready-card {
+            width: min(100%, 310px);
+            padding: 17px 20px 15px;
+            border-radius: 24px;
+            text-align: center;
+            animation: panel-in .4s cubic-bezier(.2, .8, .2, 1) both;
+        }
+
+        .ready-kicker {
+            margin: 0;
+            color: #4d8c9c;
+            font-size: 9px;
+            font-weight: 1000;
+            letter-spacing: 2px;
+        }
+
+        .ready-title {
+            margin: 5px 0 1px;
+            color: #fff;
+            font-size: 37px;
+            font-weight: 1000;
+            letter-spacing: 1px;
+            -webkit-text-stroke: 1px #2a7f9f;
+            text-shadow: 0 3px 0 #2a7f9f;
+        }
+
+        .ready-copy {
+            margin: 5px 0 10px;
+            color: #315f71;
+            font-size: 12px;
+            font-weight: 900;
+        }
+
+        .keycaps {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 7px;
+            color: #5e8690;
+            font-size: 9px;
+            font-weight: 800;
+        }
+
+        kbd {
+            min-width: 30px;
+            padding: 4px 7px;
+            border: 1px solid rgba(55, 125, 148, .18);
+            border-bottom-width: 3px;
+            border-radius: 7px;
+            color: #306779;
+            background: rgba(255, 255, 255, .72);
+            font: inherit;
+            font-size: 9px;
+            font-weight: 1000;
+        }
+
+        .ready-tip {
+            position: absolute;
+            bottom: calc(83px + env(safe-area-inset-bottom));
+            left: 50%;
+            padding: 7px 12px;
+            transform: translateX(-50%);
+            border: 1px solid rgba(255, 255, 255, .68);
+            border-radius: 999px;
+            color: #477887;
+            background: rgba(255, 255, 255, .47);
+            font-size: 8px;
+            font-weight: 1000;
+            letter-spacing: 1.4px;
+            white-space: nowrap;
+        }
+
+        .over-screen {
+            padding:
+                calc(86px + env(safe-area-inset-top)) 18px calc(73px + env(safe-area-inset-bottom));
+        }
+
+        .over-card {
+            width: min(100%, 355px);
+            max-height: 100%;
+            overflow: auto;
+            padding: 18px 21px 17px;
+            border-radius: 28px;
+            text-align: center;
+            animation: panel-in .42s cubic-bezier(.2, .8, .2, 1) both;
+        }
+
+        .medal {
+            display: grid;
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 7px;
+            place-items: center;
+            border: 3px solid rgba(255, 255, 255, .94);
+            border-radius: 50%;
+            color: #a76624;
+            background: linear-gradient(145deg, #ffe68a, #ffb840);
+            box-shadow: 0 4px 0 rgba(166, 111, 40, .18);
+            font-size: 25px;
+            line-height: 1;
+        }
+
+        .record-badge {
+            display: inline-block;
+            margin: 0 0 5px;
+            padding: 5px 9px;
+            border-radius: 999px;
+            color: #fff;
+            background: #43b86b;
+            font-size: 8px;
+            font-weight: 1000;
+            letter-spacing: 1px;
+        }
+
+        .over-title {
+            margin: 2px 0 0;
+            color: #fff;
+            font-size: clamp(29px, 8vw, 37px);
+            font-weight: 1000;
+            letter-spacing: 1px;
+            -webkit-text-stroke: 1px #287da0;
+            text-shadow: 0 3px 0 #287da0;
+        }
+
+        .over-subtitle {
+            margin: 4px 0 12px;
+            color: #477588;
+            font-size: 11px;
+            font-weight: 800;
+        }
+
+        .final-score {
+            display: grid;
+            justify-items: center;
+            padding: 9px 12px 7px;
+            border: 1px solid rgba(255, 255, 255, .88);
+            border-radius: 18px;
+            background: rgba(255, 255, 255, .57);
+        }
+
+        .final-score span {
+            color: #548092;
+            font-size: 8px;
+            font-weight: 1000;
+            letter-spacing: 2px;
+        }
+
+        .final-score strong {
+            color: #fff;
+            font-size: 55px;
+            font-weight: 1000;
+            line-height: 1;
+            -webkit-text-stroke: 1px #287da0;
+            text-shadow: 0 3px 0 #287da0;
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin: 9px 0 13px;
+        }
+
+        .stat-box {
+            padding: 8px 5px;
+            border: 1px solid rgba(255, 255, 255, .75);
+            border-radius: 13px;
+            background: rgba(255, 255, 255, .42);
+        }
+
+        .stat-box span {
+            display: block;
+            color: #638895;
+            font-size: 8px;
+            font-weight: 1000;
+            letter-spacing: 1.4px;
+        }
+
+        .stat-box strong {
+            display: block;
+            margin-top: 3px;
+            color: #285d72;
+            font-size: 17px;
+            font-weight: 1000;
+        }
+
+        .restart-button {
+            min-height: 53px;
+            font-size: 16px;
+        }
+
+        .over-foot {
+            margin-top: 10px;
+            color: #5a8490;
+            font-size: 9px;
+            font-weight: 800;
+        }
+
+        .level-toast,
+        .notice-toast {
+            position: absolute;
+            z-index: 20;
+            left: 50%;
+            max-width: calc(100% - 38px);
+            padding: 9px 14px;
+            transform: translate(-50%, -10px);
+            border: 1px solid rgba(255, 255, 255, .84);
+            border-radius: 999px;
+            color: #28576b;
+            background: rgba(255, 255, 255, .86);
+            box-shadow: 0 6px 18px rgba(30, 88, 109, .15);
+            font-size: 9px;
+            font-weight: 1000;
+            letter-spacing: 1.1px;
+            text-align: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .2s ease, transform .2s ease;
+            backdrop-filter: blur(9px);
+        }
+
+        .level-toast {
+            top: calc(210px + env(safe-area-inset-top));
+            background: rgba(255, 241, 178, .94);
+        }
+
+        .notice-toast {
+            bottom: calc(91px + env(safe-area-inset-bottom));
+            font-size: 10px;
+            letter-spacing: .2px;
+        }
+
+        .level-toast.show,
+        .notice-toast.show {
+            transform: translate(-50%, 0);
+            opacity: 1;
+        }
+
+        .game-stage.impact {
+            animation: impact .34s ease-out;
+        }
+
+        @keyframes panel-in {
+            from {
+                opacity: 0;
+                transform: translateY(12px) scale(.97);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        @keyframes character-float {
+
+            0%,
+            100% {
+                transform: translateY(2px);
+            }
+
+            50% {
+                transform: translateY(-4px);
+            }
+        }
+
+        @keyframes impact {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            22% {
+                transform: translateX(-7px);
+            }
+
+            48% {
+                transform: translateX(6px);
+            }
+
+            72% {
+                transform: translateX(-3px);
+            }
+        }
+
+        @media (max-height: 740px) {
+            .title-panel {
+                padding: 14px 19px 13px;
+            }
+
+            .game-title {
+                margin-top: 7px;
+            }
+
+            .game-title .flappy-word {
+                font-size: clamp(40px, 11vw, 53px);
+            }
+
+            .hero-art {
+                height: 112px;
+                margin-top: 7px;
+            }
+
+            .character-preview {
+                max-height: 108px;
+            }
+
+            .title-description {
+                margin: 4px 0 10px;
+            }
+
+            .play-button {
+                min-height: 52px;
+            }
+
+            .best-chip {
+                margin-top: 8px;
+            }
+        }
+
+        @media (max-height: 660px) {
+            .title-panel {
+                padding: 11px 16px 10px;
+            }
+
+            .hero-art {
+                height: 92px;
+            }
+
+            .character-preview {
+                max-height: 88px;
+            }
+
+            .title-description {
+                margin: 2px 0 7px;
+                font-size: 10px;
+            }
+
+            .play-button {
+                min-height: 47px;
+            }
+
+            .ready-screen {
+                padding-top: calc(145px + env(safe-area-inset-top));
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                scroll-behavior: auto !important;
+                transition-duration: .01ms !important;
+            }
+        }
+
+        /* Retro arcade cabinet, chunky panels and pixel-style UI */
+        :root {
+            --ink: #183c4e;
+            font-family: "Courier New", ui-monospace, monospace;
+        }
+
+        body {
+            background:
+                radial-gradient(circle, rgba(97, 191, 209, .17) 1px, transparent 1.5px) 0 0 / 12px 12px,
+                #122b3b;
+        }
+
+        .cabinet {
+            border: 4px solid #173f50;
+            border-radius: 12px;
+            box-shadow:
+                inset 0 0 0 3px #ffd65e,
+                0 8px 0 #0c2a38,
+                0 18px 45px rgba(0, 0, 0, .24);
+        }
+
+        @media (max-width: 540px) {
+            .cabinet {
+                border: 0;
+                border-radius: 0;
+                box-shadow:
+                    inset 0 0 0 3px #173f50,
+                    inset 0 0 0 6px #ffd65e;
+            }
+        }
+
+        .brand-mark,
+        .icon-button {
+            border: 2px solid #173f50;
+            border-radius: 4px;
+            box-shadow: 3px 3px 0 rgba(23, 63, 80, .32);
+        }
+
+        .title-panel,
+        .ready-card,
+        .over-card {
+            border: 3px solid #173f50;
+            border-radius: 5px;
+            background:
+                repeating-linear-gradient(0deg,
+                    rgba(23, 63, 80, .035) 0,
+                    rgba(23, 63, 80, .035) 1px,
+                    transparent 1px,
+                    transparent 5px),
+                #fff1c8;
+            box-shadow:
+                inset 0 0 0 2px rgba(255, 255, 255, .8),
+                6px 6px 0 rgba(23, 63, 80, .28);
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+        }
+
+        .game-title .flappy-word,
+        .game-title .ambavane-word,
+        .ready-title,
+        .over-title,
+        .score-number,
+        .final-score strong {
+            font-family: "Courier New", ui-monospace, monospace;
+            font-weight: 1000;
+            text-shadow: 3px 3px 0 #174e60;
+        }
+
+        .play-button {
+            border: 3px solid #76501f;
+            border-bottom-width: 6px;
+            border-radius: 4px;
+            box-shadow: 4px 4px 0 rgba(82, 55, 21, .28);
+        }
+
+        .play-button:hover {
+            box-shadow: 4px 4px 0 rgba(82, 55, 21, .28);
+        }
+
+        .play-button:active {
+            transform: translate(3px, 3px);
+            border-bottom-width: 3px;
+            box-shadow: 1px 1px 0 rgba(82, 55, 21, .28);
+        }
+
+        .score-hud {
+            border: 3px solid #173f50;
+            border-radius: 4px;
+            background: #fff1c8;
+            box-shadow: 4px 4px 0 rgba(23, 63, 80, .25);
+            backdrop-filter: none;
+        }
+
+        .power-chip {
+            border: 2px solid #173f50;
+            border-radius: 4px;
+            background: #fff1c8;
+            box-shadow: 3px 3px 0 rgba(23, 63, 80, .23);
+            backdrop-filter: none;
+        }
+
+        .power-icon {
+            border: 2px solid #173f50;
+            border-radius: 3px;
+        }
+
+        .best-chip {
+            border: 2px solid #173f50;
+            border-radius: 4px;
+            background: #fff1c8;
+        }
+
+        .level-toast,
+        .notice-toast {
+            border: 2px solid #173f50;
+            border-radius: 4px;
+            box-shadow: 3px 3px 0 rgba(23, 63, 80, .24);
+            backdrop-filter: none;
+        }
+
+        .character-preview {
+            image-rendering: pixelated;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="cabinet">
+        <section class="game-stage" id="gameStage" tabindex="0" aria-label="Flappy Ambavane game">
+            <canvas id="gameCanvas" aria-hidden="true"></canvas>
+            <div class="sky-glow" aria-hidden="true"></div>
+            <header class="topbar">
+                <div class="brand-lockup" aria-label="Flappy Ambavane Sky Arcade">
+                    <div class="brand-mark" aria-hidden="true">
+                        <svg viewBox="0 0 32 32" fill="none">
+                            <path d="M6 21c3-8 7-12 13-12-1 5-3 9-7 12 4-1 8 0 12 4-7 2-13 1-18-4Z" fill="#fff"
+                                stroke="#9f681f" stroke-width="1.5" stroke-linejoin="round" />
+                            <circle cx="23" cy="8" r="2" fill="#fff" opacity=".9" />
+                        </svg>
+                    </div>
+                    <div class="brand-copy">
+                        <strong>FLAPPY AMBAVANE</strong>
+                        <span>SKY ARCADE</span>
+                    </div>
+                </div>
+                <div class="top-actions">
+                    <button class="icon-button" id="installBtn" type="button" aria-label="Install Flappy Ambavane"
+                        title="Install game">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M12 3v11m0 0 4-4m-4 4-4-4M5 16v3h14v-3" stroke="currentColor" stroke-width="1.9"
+                                stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </button>
+                    <button class="icon-button" id="soundBtn" type="button" aria-label="Mute sound" aria-pressed="false"
+                        title="Sound on or off">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M4 10v4h4l5 4V6l-5 4H4Z" stroke="currentColor" stroke-width="1.8"
+                                stroke-linejoin="round" />
+                            <path d="M16 9a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10" stroke="currentColor" stroke-width="1.8"
+                                stroke-linecap="round" />
+                        </svg>
+                    </button>
+                </div>
+            </header>
+            <div class="score-hud" id="scoreHud" hidden aria-live="polite" aria-atomic="true">
+                <div class="score-number" id="scoreNumber">0</div>
+                <div class="score-meta">
+                    <span id="levelNumber">LEVEL 01</span>
+                    <span id="levelName">SKY SPROUT</span>
+                </div>
+            </div>
+            <div class="power-hud" id="powerHud" hidden aria-live="off">
+                <div class="power-chip" id="boostChip" hidden>
+                    <span class="power-icon boost-icon" aria-hidden="true">↗</span>
+                    <span class="power-copy">
+                        <strong>MOVE-ON SPRAY</strong>
+                        <span class="power-track boost-track"><i id="boostMeter"></i></span>
+                    </span>
+                    <b class="power-clock" id="boostTime">5.0s</b>
+                </div>
+                <div class="power-chip" id="invincibleChip" hidden>
+                    <span class="power-icon shield-icon" aria-hidden="true">✚</span>
+                    <span class="power-copy">
+                        <strong>MED PILL · PIPE SHIELD</strong>
+                        <span class="power-track shield-track"><i id="invincibleMeter"></i></span>
+                    </span>
+                    <b class="power-clock" id="invincibleTime">5.0s</b>
+                </div>
+            </div>
+            <div class="level-toast" id="levelToast" aria-live="polite"></div>
+            <div class="notice-toast" id="noticeToast" aria-live="polite"></div>
+            <section class="screen title-screen" id="titleScreen" aria-labelledby="gameTitle">
+                <div class="title-panel">
+                    <div class="title-eyebrow">
+                        <span class="spark">✦</span>
+                        A ONE-TAP SKY ADVENTURE
+                        <span class="spark">✦</span>
+                    </div>
+                    <h1 class="game-title" id="gameTitle">
+                        <span class="flappy-word">FLAPPY</span>
+                        <span class="ambavane-word">AMBAVANE</span>
+                    </h1>
+                    <div class="hero-art">
+                        <img class="character-preview" id="titlePortrait" alt="Flappy Ambavane character">
+                    </div>
+                    <p class="asset-warning" id="assetWarning" hidden>
+                        Add the supplied image beside index.html as ambavane-bird.png or ambavane-bird.jpg.
+                    </p>
+                    <p class="title-description">
+                        Dodge the pipes. Grab the spray for speed or a med pill for a 5s pipe shield.
+                    </p>
+                    <button class="play-button" id="playBtn" type="button">
+                        <span>PLAY</span>
+                        <span class="play-arrow" aria-hidden="true">➜</span>
+                    </button>
+                    <div class="best-chip">
+                        <span class="best-star" aria-hidden="true">★</span>
+                        PERSONAL BEST
+                        <strong id="titleBest">0</strong>
+                    </div>
+                </div>
+            </section>
+            <section class="screen ready-screen" id="readyScreen" hidden aria-label="Ready to play">
+                <div class="ready-card">
+                    <p class="ready-kicker">FLIGHT MODE</p>
+                    <h2 class="ready-title">READY?</h2>
+                    <p class="ready-copy">Tap anywhere to flap</p>
+                    <div class="keycaps"><kbd>SPACE</kbd><span>or</span><kbd>↑</kbd></div>
+                </div>
+                <div class="ready-tip">KEEP CLEAR OF THE PIPES</div>
+            </section>
+            <section class="screen over-screen" id="overScreen" hidden aria-labelledby="overTitle">
+                <div class="over-card">
+                    <div class="medal" id="medalIcon" aria-hidden="true">✦</div>
+                    <div class="record-badge" id="recordBadge" hidden>NEW PERSONAL BEST!</div>
+                    <h2 class="over-title" id="overTitle">GAME OVER</h2>
+                    <p class="over-subtitle"><h4>Tumhi Detain Jala... Aata BackLog</h4></p>
+                    <div class="final-score">
+                        <span>YOUR SCORE</span>
+                        <strong id="finalScore">0</strong>
+                    </div>
+                    <div class="stats-row">
+                        <div class="stat-box">
+                            <span>PERSONAL BEST</span>
+                            <strong id="finalBest">0</strong>
+                        </div>
+                        <div class="stat-box">
+                            <span>LEVEL REACHED</span>
+                            <strong id="finalLevel">1</strong>
+                        </div>
+                    </div>
+                    <button class="play-button restart-button" id="restartBtn" type="button">
+                        <span>FLY AGAIN</span>
+                        <span class="play-arrow" aria-hidden="true">➜</span>
+                    </button>
+                    <div class="over-foot">Tap outside this card to restart · Enter</div>
+                </div>
+            </section>
+        </section>
+    </main>
+
+    <script>
+        (() => {
+            "use strict";
+            const $ = (id) => document.getElementById(id);
+            const stage = $("gameStage");
+            const canvas = $("gameCanvas");
+            const ctx = canvas.getContext("2d", { alpha: false });
+            const ui = {
+                title: $("titleScreen"),
+                ready: $("readyScreen"),
+                over: $("overScreen"),
+                hud: $("scoreHud"),
+                score: $("scoreNumber"),
+                level: $("levelNumber"),
+                levelName: $("levelName"),
+                titleBest: $("titleBest"),
+                finalScore: $("finalScore"),
+                finalBest: $("finalBest"),
+                finalLevel: $("finalLevel"),
+                recordBadge: $("recordBadge"),
+                medal: $("medalIcon"),
+                levelToast: $("levelToast"),
+                noticeToast: $("noticeToast"),
+                titlePortrait: $("titlePortrait"),
+                assetWarning: $("assetWarning"),
+                soundBtn: $("soundBtn"),
+                installBtn: $("installBtn"),
+                powerHud: $("powerHud"),
+                boostChip: $("boostChip"),
+                boostTime: $("boostTime"),
+                boostMeter: $("boostMeter"),
+                invincibleChip: $("invincibleChip"),
+                invincibleTime: $("invincibleTime"),
+                invincibleMeter: $("invincibleMeter")
+            };
+            const STORE_BEST = "flappy-ambavane-best-v1";
+            const STORE_MUTED = "flappy-ambavane-muted-v1";
+            const POWERUP_SECONDS = 5;
+            const BOOST_MULTIPLIER = 1.4;
+            const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+            const rand = (min, max) => min + Math.random() * (max - min);
+            const mod = (value, divisor) => ((value % divisor) + divisor) % divisor;
+
+            function storageGet(key, fallback = null) {
+                try {
+                    const value = localStorage.getItem(key);
+                    return value === null ? fallback : value;
+                } catch (_) {
+                    return fallback;
+                }
+            }
+            function storageSet(key, value) {
+                try {
+                    localStorage.setItem(key, String(value));
+                } catch (_) { }
+            }
+
+            const levelNames = [
+                "SKY SPROUT",
+                "BREEZE RIDER",
+                "CLOUD CHASER",
+                "STORM SCOUT",
+                "SKY LEGEND"
+            ];
+            const levelForScore = (score) => Math.floor(score / 4) + 1;
+            const nameForLevel = (level) =>
+                levelNames[Math.min(level - 1, levelNames.length - 1)];
+            const game = {
+                state: "title",
+                width: 0,
+                height: 0,
+                scroll: 0,
+                score: 0,
+                best: Math.max(
+                    0,
+                    Number.parseInt(storageGet(STORE_BEST, "0"), 10) || 0
+                ),
+                level: 1,
+                pipes: [],
+                particles: [],
+                bird: null,
+                readyY: 0,
+                crashTimer: 0,
+                newRecord: false,
+                boostTimer: 0,
+                invincibleTimer: 0,
+                pipeSequence: 0,
+                lastTime: 0
+            };
+
+            const characterImage = new Image();
+            characterImage.decoding = "async";
+            // Supports either extension. Keep the supplied image beside index.html.
+            const characterPaths = [
+                "./ambavane-bird.png",
+                "./ambavane-bird.jpg",
+                "./ambavane-bird.jpeg"
+            ];
+            let characterPathIndex = 0;
+            let portraitLoaded = false;
+
+            function tryLoadCharacter() {
+                if (characterPathIndex >= characterPaths.length) {
+                    portraitLoaded = false;
+                    ui.titlePortrait.hidden = true;
+                    ui.assetWarning.hidden = false;
+                    console.error(
+                        "Character image not found. Add ambavane-bird.png, .jpg, or .jpeg beside index.html."
+                    );
+                    return;
+                }
+                const source = characterPaths[characterPathIndex++];
+                characterImage.onload = () => {
+                    portraitLoaded = true;
+                    ui.titlePortrait.src = source;
+                    ui.titlePortrait.hidden = false;
+                    ui.assetWarning.hidden = true;
+                };
+                characterImage.onerror = tryLoadCharacter;
+                characterImage.src = source;
+            }
+
+            const sprayImage = new Image();
+            sprayImage.decoding = "async";
+
+            const sprayImagePaths = [
+                "./move-on-spray.png",
+                "./move-on-spray.jpg",
+                "./move-on-spray.jpeg"
+            ];
+
+            let sprayImagePathIndex = 0;
+            let sprayArtwork = null;
+
+            function prepareSprayArtwork(image) {
+                const width = image.naturalWidth;
+                const height = image.naturalHeight;
+
+                if (!width || !height) return image;
+
+                const workCanvas = document.createElement("canvas");
+                workCanvas.width = width;
+                workCanvas.height = height;
+
+                const workCtx = workCanvas.getContext("2d", { willReadFrequently: true });
+                if (!workCtx) return image;
+
+                workCtx.drawImage(image, 0, 0);
+
+                let imageData;
+                try {
+                    imageData = workCtx.getImageData(0, 0, width, height);
+                } catch (_) {
+                    // If the browser blocks pixel access, still try drawing the original image.
+                    return image;
+                }
+
+                const pixels = imageData.data;
+                const total = width * height;
+                const visited = new Uint8Array(total);
+                const queue = new Int32Array(total);
+                let readIndex = 0;
+                let writeIndex = 0;
+
+                // Only remove near-black pixels connected to the outside edge.
+                // This helps preserve dark details inside the can artwork.
+                function isBackgroundPixel(pixelIndex) {
+                    const offset = pixelIndex * 4;
+                    return (
+                        pixels[offset + 3] <= 8 ||
+                        (
+                            pixels[offset] <= 16 &&
+                            pixels[offset + 1] <= 16 &&
+                            pixels[offset + 2] <= 16
+                        )
+                    );
+                }
+
+                function addBackgroundPixel(pixelIndex) {
+                    if (!visited[pixelIndex] && isBackgroundPixel(pixelIndex)) {
+                        visited[pixelIndex] = 1;
+                        queue[writeIndex++] = pixelIndex;
+                    }
+                }
+
+                // Seed the flood fill from all four image edges.
+                for (let x = 0; x < width; x++) {
+                    addBackgroundPixel(x);
+                    addBackgroundPixel((height - 1) * width + x);
+                }
+                for (let y = 0; y < height; y++) {
+                    addBackgroundPixel(y * width);
+                    addBackgroundPixel(y * width + width - 1);
+                }
+
+                // Remove connected background pixels.
+                while (readIndex < writeIndex) {
+                    const pixelIndex = queue[readIndex++];
+                    const x = pixelIndex % width;
+                    const y = Math.floor(pixelIndex / width);
+
+                    pixels[pixelIndex * 4 + 3] = 0;
+
+                    if (x > 0) addBackgroundPixel(pixelIndex - 1);
+                    if (x + 1 < width) addBackgroundPixel(pixelIndex + 1);
+                    if (y > 0) addBackgroundPixel(pixelIndex - width);
+                    if (y + 1 < height) addBackgroundPixel(pixelIndex + width);
+                }
+
+                workCtx.putImageData(imageData, 0, 0);
+
+                // Find the remaining visible artwork so the square margins are cropped.
+                let minX = width;
+                let minY = height;
+                let maxX = -1;
+                let maxY = -1;
+
+                for (let y = 0; y < height; y++) {
+                    for (let x = 0; x < width; x++) {
+                        const alpha = pixels[(y * width + x) * 4 + 3];
+                        if (alpha > 8) {
+                            minX = Math.min(minX, x);
+                            minY = Math.min(minY, y);
+                            maxX = Math.max(maxX, x);
+                            maxY = Math.max(maxY, y);
+                        }
+                    }
+                }
+
+                if (maxX < minX || maxY < minY) return image;
+
+                const padding = 2;
+                const cropX = Math.max(0, minX - padding);
+                const cropY = Math.max(0, minY - padding);
+                const cropRight = Math.min(width, maxX + padding + 1);
+                const cropBottom = Math.min(height, maxY + padding + 1);
+                const cropWidth = cropRight - cropX;
+                const cropHeight = cropBottom - cropY;
+
+                const croppedCanvas = document.createElement("canvas");
+                croppedCanvas.width = cropWidth;
+                croppedCanvas.height = cropHeight;
+
+                const croppedCtx = croppedCanvas.getContext("2d");
+                if (!croppedCtx) return image;
+
+                croppedCtx.drawImage(
+                    workCanvas,
+                    cropX,
+                    cropY,
+                    cropWidth,
+                    cropHeight,
+                    0,
+                    0,
+                    cropWidth,
+                    cropHeight
+                );
+
+                return croppedCanvas;
+            }
+
+            function tryLoadSprayArtwork() {
+                if (sprayImagePathIndex >= sprayImagePaths.length) {
+                    console.warn(
+                        "Move-On Spray image not found. Add move-on-spray.png beside index.html."
+                    );
+                    return;
+                }
+
+                const source = sprayImagePaths[sprayImagePathIndex++];
+
+                sprayImage.onload = () => {
+                    sprayArtwork = prepareSprayArtwork(sprayImage);
+                };
+
+                sprayImage.onerror = tryLoadSprayArtwork;
+                sprayImage.src = source;
+            }
+
+            function scale() {
+                return game.width / 390;
+            }
+            function groundHeight() {
+                return clamp(game.height * 0.082, 58, 78);
+            }
+            function groundY() {
+                return game.height - groundHeight();
+            }
+            function spriteDimensions() {
+                const maxWidth = clamp(game.width * 0.22, 78, 100);
+                const ratio =
+                    portraitLoaded && characterImage.naturalWidth && characterImage.naturalHeight
+                        ? characterImage.naturalWidth / characterImage.naturalHeight
+                        : 1;
+                if (ratio >= 1) {
+                    return { width: maxWidth, height: maxWidth / ratio };
+                }
+                return { width: maxWidth * ratio, height: maxWidth };
+            }
+            function birdRadius() {
+                const dimensions = spriteDimensions();
+                return Math.min(dimensions.width, dimensions.height) * 0.37;
+            }
+            function resizeCanvas() {
+                const rect = stage.getBoundingClientRect();
+                const width = Math.max(1, rect.width);
+                const height = Math.max(1, rect.height);
+                if (game.width && game.height && game.bird) {
+                    const sx = width / game.width;
+                    const sy = height / game.height;
+                    game.bird.x *= sx;
+                    game.bird.y *= sy;
+                    game.bird.vy *= sy;
+                    game.readyY *= sy;
+                    for (const pipe of game.pipes) {
+                        pipe.x *= sx;
+                        pipe.center *= sy;
+                        pipe.gap *= sy;
+                        pipe.width *= sx;
+                    }
+                    for (const particle of game.particles) {
+                        particle.x *= sx;
+                        particle.y *= sy;
+                        particle.vx *= sx;
+                        particle.vy *= sy;
+                    }
+                } else {
+                    game.bird = {
+                        x: width * 0.29,
+                        y: height * 0.51,
+                        vy: 0
+                    };
+                    game.readyY = height * 0.51;
+                }
+                game.width = width;
+                game.height = height;
+                const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+                canvas.width = Math.round(width * dpr);
+                canvas.height = Math.round(height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = "high";
+            }
+            if ("ResizeObserver" in window) {
+                new ResizeObserver(resizeCanvas).observe(stage);
+            } else {
+                window.addEventListener("resize", resizeCanvas);
+            }
+            window.addEventListener("orientationchange", () => {
+                window.setTimeout(resizeCanvas, 180);
+            });
+            resizeCanvas();
+
+            function gapForLevel(level) {
+                const s = scale();
+                const base = clamp(game.height * 0.235, 170 * s, 214 * s);
+                return Math.max(142 * s, base - (level - 1) * 8 * s);
+            }
+            function pipeWidth() {
+                return clamp(game.width * 0.17, 62, 80);
+            }
+            function nextPowerupType() {
+                const sequence = game.pipeSequence++;
+                if (sequence === 0) return "boost";
+                if (sequence === 1) return "invincible";
+                return sequence % 3 === 0
+                    ? (Math.random() < 0.5 ? "boost" : "invincible")
+                    : null;
+            }
+            function makePipe(x, level) {
+                const gap = gapForLevel(level);
+                const s = scale();
+                const topMargin = Math.max(110 * s, game.height * 0.135);
+                const bottomMargin = Math.max(104 * s, game.height * 0.13);
+                let low = topMargin + gap / 2;
+                let high = groundY() - bottomMargin - gap / 2;
+                if (high < low) {
+                    low = game.height * 0.42;
+                    high = game.height * 0.58;
+                }
+                const previous = game.pipes.length
+                    ? game.pipes[game.pipes.length - 1]
+                    : null;
+                if (previous) {
+                    const shift = Math.max(gap * 0.72, 95 * s);
+                    const limitedLow = Math.max(low, previous.center - shift);
+                    const limitedHigh = Math.min(high, previous.center + shift);
+                    if (limitedHigh >= limitedLow) {
+                        low = limitedLow;
+                        high = limitedHigh;
+                    }
+                }
+                const type = nextPowerupType();
+                return {
+                    x,
+                    center: rand(low, high),
+                    gap,
+                    width: pipeWidth(),
+                    passed: false,
+                    powerup: type
+                        ? { type, phase: rand(0, Math.PI * 2), taken: false }
+                        : null
+                };
+            }
+            function powerupPosition(pipe, now) {
+                return {
+                    x: pipe.x + pipe.width / 2,
+                    y: pipe.center +
+                        Math.sin(now * 3.6 + pipe.powerup.phase) * 4 * scale()
+                };
+            }
+            function updateBestDisplay() {
+                ui.titleBest.textContent = String(game.best);
+            }
+            function updateHud() {
+                game.level = levelForScore(game.score);
+                ui.score.textContent = String(game.score);
+                ui.level.textContent = `LEVEL ${String(game.level).padStart(2, "0")}`;
+                ui.levelName.textContent = nameForLevel(game.level);
+            }
+            function updatePowerHud() {
+                const inGame = game.state === "playing" || game.state === "crashing";
+                const boostOn = inGame && game.boostTimer > 0;
+                const shieldOn = inGame && game.invincibleTimer > 0;
+                ui.boostChip.hidden = !boostOn;
+                ui.invincibleChip.hidden = !shieldOn;
+                ui.powerHud.hidden = !boostOn && !shieldOn;
+                ui.boostTime.textContent = `${Math.max(0, game.boostTimer).toFixed(1)}s`;
+                ui.invincibleTime.textContent =
+                    `${Math.max(0, game.invincibleTimer).toFixed(1)}s`;
+                ui.boostMeter.style.width =
+                    `${clamp(game.boostTimer / POWERUP_SECONDS, 0, 1) * 100}%`;
+                ui.invincibleMeter.style.width =
+                    `${clamp(game.invincibleTimer / POWERUP_SECONDS, 0, 1) * 100}%`;
+            }
+            function syncUI() {
+                ui.title.hidden = game.state !== "title";
+                ui.ready.hidden = game.state !== "ready";
+                ui.over.hidden = game.state !== "over";
+                ui.hud.hidden = !["ready", "playing", "crashing"].includes(game.state);
+                updateBestDisplay();
+                updateHud();
+                updatePowerHud();
+                if (game.state === "over") {
+                    ui.finalScore.textContent = String(game.score);
+                    ui.finalBest.textContent = String(game.best);
+                    ui.finalLevel.textContent = String(game.level);
+                    ui.recordBadge.hidden = !game.newRecord;
+                    ui.medal.textContent = game.score >= 12 ? "✦" : "★";
+                }
+            }
+            function prepareRun() {
+                game.state = "ready";
+                game.score = 0;
+                game.level = 1;
+                game.newRecord = false;
+                game.crashTimer = 0;
+                game.boostTimer = 0;
+                game.invincibleTimer = 0;
+                game.pipeSequence = 0;
+                game.particles.length = 0;
+                game.scroll = 0;
+                game.readyY = game.height * 0.51;
+                game.bird = {
+                    x: game.width * 0.29,
+                    y: game.readyY,
+                    vy: 0
+                };
+                game.pipes = [makePipe(game.width * 0.95, 1)];
+                ui.levelToast.classList.remove("show");
+                syncUI();
+            }
+            function flap() {
+                if (game.state === "ready") {
+                    game.state = "playing";
+                    syncUI();
+                }
+                if (game.state !== "playing") return;
+                unlockAudio();
+                game.bird.vy = -480 * scale() * (game.boostTimer > 0 ? 1.12 : 1);
+                emitParticles(
+                    game.bird.x - 18 * scale(),
+                    game.bird.y + 9 * scale(),
+                    "#ffffff",
+                    3
+                );
+                playEffect("flap");
+            }
+            function restartRun() {
+                prepareRun();
+                flap();
+            }
+            $("playBtn").addEventListener("click", () => {
+                prepareRun();
+                unlockAudio();
+            });
+            $("restartBtn").addEventListener("click", restartRun);
+
+            function handleSurfaceTap(event) {
+                const target = event.target;
+                if (target.closest("button, input, a")) return;
+                if (event.pointerType === "mouse" && event.button !== 0) return;
+                // Tapping the game-over card itself should not unexpectedly restart.
+                if (game.state === "over" && target.closest(".over-card")) return;
+                if (["ready", "playing", "over"].includes(game.state)) {
+                    if (event.cancelable) event.preventDefault();
+                    if (game.state === "over") restartRun();
+                    else flap();
+                }
+            }
+            stage.addEventListener("pointerdown", handleSurfaceTap, { passive: false });
+            window.addEventListener("keydown", (event) => {
+                const target = event.target;
+                if (
+                    target &&
+                    typeof target.closest === "function" &&
+                    target.closest("button, input, textarea, select, [contenteditable='true']")
+                ) {
+                    return;
+                }
+                if (event.code === "KeyM") {
+                    event.preventDefault();
+                    toggleMute();
+                    return;
+                }
+                if (["Space", "ArrowUp", "KeyW"].includes(event.code)) {
+                    event.preventDefault();
+                    if (event.repeat) return;
+                    if (game.state === "title") {
+                        prepareRun();
+                        unlockAudio();
+                        flap();
+                    } else if (game.state === "over") {
+                        restartRun();
+                    } else {
+                        flap();
+                    }
+                    return;
+                }
+                if (event.code === "Enter") {
+                    event.preventDefault();
+                    if (game.state === "title") {
+                        prepareRun();
+                        unlockAudio();
+                    } else if (game.state === "over") {
+                        restartRun();
+                    } else if (game.state === "ready" || game.state === "playing") {
+                        flap();
+                    }
+                }
+            });
+
+            const clouds = [
+                { x: -0.06, y: 0.16, size: 0.72, alpha: 0.66 },
+                { x: 0.20, y: 0.30, size: 0.48, alpha: 0.42 },
+                { x: 0.48, y: 0.12, size: 0.62, alpha: 0.62 },
+                { x: 0.72, y: 0.27, size: 0.52, alpha: 0.47 },
+                { x: 0.94, y: 0.11, size: 0.76, alpha: 0.62 }
+            ];
+            function drawCloud(x, y, size, alpha) {
+                const block = Math.max(2, Math.round(5 * size));
+                const originX = Math.round(x / block) * block;
+                const originY = Math.round(y / block) * block;
+                const pixels = [
+                    [-8, 0, 16, 2],
+                    [-6, -2, 5, 2],
+                    [-4, -4, 5, 3],
+                    [-1, -6, 5, 5],
+                    [3, -4, 5, 3],
+                    [6, -2, 4, 2]
+                ];
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = "#fff";
+                for (const [bx, by, width, height] of pixels) {
+                    ctx.fillRect(
+                        originX + bx * block,
+                        originY + by * block,
+                        width * block,
+                        height * block
+                    );
+                }
+                ctx.fillStyle = "rgba(59,153,179,.18)";
+                ctx.fillRect(
+                    originX - 7 * block,
+                    originY + block,
+                    14 * block,
+                    block
+                );
+                ctx.restore();
+            }
+
+            /* Added: drawSky was called by drawWorld but was missing. */
+            function drawSky() {
+                const w = game.width;
+                const h = game.height;
+                const s = scale();
+
+                const sky = ctx.createLinearGradient(0, 0, 0, h);
+                sky.addColorStop(0, "#63c8e8");
+                sky.addColorStop(0.62, "#a6e8ef");
+                sky.addColorStop(1, "#daf3d9");
+                ctx.fillStyle = sky;
+                ctx.fillRect(0, 0, w, h);
+
+                // Chunky, stepped sun.
+                const unit = Math.max(2, Math.round(4 * s));
+                const sunX = Math.round((w * 0.78) / unit) * unit;
+                const sunY = Math.round((h * 0.20) / unit) * unit;
+                const sunRows = [
+                    [-4, -2, 4],
+                    [-3, -3, 6],
+                    [-2, -4, 8],
+                    [-1, -4, 8],
+                    [0, -4, 8],
+                    [1, -4, 8],
+                    [2, -3, 6],
+                    [3, -2, 4]
+                ];
+
+                ctx.fillStyle = "#ffe27a";
+                for (const [row, column, width] of sunRows) {
+                    ctx.fillRect(
+                        sunX + column * unit,
+                        sunY + row * unit,
+                        width * unit,
+                        unit
+                    );
+                }
+                ctx.fillStyle = "rgba(255,255,255,.38)";
+                ctx.fillRect(sunX - 2 * unit, sunY - 2 * unit, 4 * unit, unit);
+
+                // Clouds drift slowly against the faster-scrolling foreground.
+                const padding = 100 * s;
+                const span = w + padding * 2;
+                for (const cloud of clouds) {
+                    const x = mod(
+                        cloud.x * w - game.scroll * 0.1 + padding,
+                        span
+                    ) - padding;
+                    drawCloud(x, cloud.y * h, cloud.size, cloud.alpha);
+                }
+            }
+
+            function drawHills() {
+                const w = game.width;
+                const gy = groundY();
+                const s = scale();
+                const layers = [
+                    { base: 47 * s, amp: 14 * s, color: "#9be4a1", rate: 0.12, phase: 0 },
+                    { base: 27 * s, amp: 10 * s, color: "#70d27d", rate: 0.24, phase: 95 }
+                ];
+                for (const layer of layers) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, gy);
+                    for (let x = 0; x <= w + 12; x += 12) {
+                        const y =
+                            gy - layer.base +
+                            Math.sin((x + game.scroll * layer.rate + layer.phase) / (74 * s)) * layer.amp +
+                            Math.sin((x - game.scroll * layer.rate * 0.4) / (43 * s)) * layer.amp * 0.28;
+                        ctx.lineTo(x, y);
+                    }
+                    ctx.lineTo(w, gy);
+                    ctx.closePath();
+                    ctx.fillStyle = layer.color;
+                    ctx.fill();
+                }
+            }
+            function pipeGradient(x, width) {
+                const gradient = ctx.createLinearGradient(x, 0, x + width, 0);
+                gradient.addColorStop(0, "#147d37");
+                gradient.addColorStop(0.16, "#24a543");
+                gradient.addColorStop(0.38, "#8de44f");
+                gradient.addColorStop(0.56, "#5bd34b");
+                gradient.addColorStop(0.83, "#259b40");
+                gradient.addColorStop(1, "#116c34");
+                return gradient;
+            }
+            function drawPipeBody(x, y, width, height) {
+                if (height <= 0 || width <= 0) return;
+                ctx.save();
+                ctx.fillStyle = pipeGradient(x, width);
+                ctx.shadowColor = "rgba(20,83,44,.14)";
+                ctx.shadowBlur = 6;
+                ctx.shadowOffsetX = 2;
+                ctx.fillRect(x, y, width, height);
+                ctx.shadowColor = "transparent";
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = "#126f36";
+                ctx.strokeRect(x, y, width, height);
+                ctx.fillStyle = "rgba(226,255,171,.39)";
+                ctx.fillRect(
+                    x + Math.max(6, width * 0.16), y + 2,
+                    Math.max(3, width * 0.075), Math.max(0, height - 4)
+                );
+                ctx.fillStyle = "rgba(8,91,45,.15)";
+                ctx.fillRect(
+                    x + width - Math.max(10, width * 0.2), y + 2,
+                    Math.max(4, width * 0.08), Math.max(0, height - 4)
+                );
+                ctx.restore();
+            }
+            function roundedRectPath(context, x, y, width, height, radius) {
+                const r = Math.min(radius, width / 2, height / 2);
+                context.beginPath();
+                context.moveTo(x + r, y);
+                context.lineTo(x + width - r, y);
+                context.quadraticCurveTo(x + width, y, x + width, y + r);
+                context.lineTo(x + width, y + height - r);
+                context.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+                context.lineTo(x + r, y + height);
+                context.quadraticCurveTo(x, y + height, x, y + height - r);
+                context.lineTo(x, y + r);
+                context.quadraticCurveTo(x, y, x + r, y);
+                context.closePath();
+            }
+            function drawPipeCap(x, y, width, height) {
+                ctx.save();
+                // Hard-edged shadow gives the cap a chunky arcade outline.
+                ctx.fillStyle = "#0b6530";
+                ctx.fillRect(x + 3, y + 3, width, height);
+                ctx.fillStyle = pipeGradient(x, width);
+                ctx.fillRect(x, y, width, height);
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = "#125b31";
+                ctx.strokeRect(x + 1.5, y + 1.5, width - 3, height - 3);
+                ctx.fillStyle = "rgba(230,255,186,.68)";
+                ctx.fillRect(x + 7, y + 5, Math.max(0, width - 14), 3);
+                ctx.fillRect(x + 7, y + 9, 4, Math.max(0, height - 18));
+                ctx.fillStyle = "rgba(8,75,39,.28)";
+                ctx.fillRect(x + 7, y + height - 8, Math.max(0, width - 14), 3);
+                ctx.restore();
+            }
+            function drawPowerup(powerup, pipe, now) {
+                if (!powerup || powerup.taken) return;
+
+                const s = scale();
+                const position = powerupPosition(pipe, now);
+                const pulse = 0.5 + 0.5 * Math.sin(now * 7 + powerup.phase);
+
+                ctx.save();
+                ctx.translate(position.x, position.y);
+
+                // Collectible glow.
+                ctx.globalAlpha = 0.18 + pulse * 0.12;
+                ctx.fillStyle = powerup.type === "boost" ? "#61eff4" : "#ffdf72";
+                ctx.beginPath();
+                ctx.arc(0, 0, (19 + pulse * 4) * s, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.globalAlpha = 1;
+                ctx.rotate(Math.sin(now * 2.8 + powerup.phase) * 0.08);
+
+                if (powerup.type === "boost" && sprayArtwork) {
+                    // Use the supplied product image, keeping its original proportions.
+                    const imageWidth = sprayArtwork.naturalWidth || sprayArtwork.width;
+                    const imageHeight = sprayArtwork.naturalHeight || sprayArtwork.height;
+                    const destinationHeight = 44 * s;
+                    const destinationWidth =
+                        destinationHeight * (imageWidth / imageHeight);
+
+                    ctx.save();
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.drawImage(
+                        sprayArtwork,
+                        -destinationWidth / 2,
+                        -destinationHeight / 2,
+                        destinationWidth,
+                        destinationHeight
+                    );
+                    ctx.restore();
+                } else if (powerup.type === "boost") {
+                    // Fallback if the supplied image file is not available.
+                    const canGradient = ctx.createLinearGradient(-8 * s, 0, 8 * s, 0);
+                    canGradient.addColorStop(0, "#187fbe");
+                    canGradient.addColorStop(0.48, "#4be4ec");
+                    canGradient.addColorStop(1, "#207cb7");
+
+                    roundedRectPath(ctx, -8 * s, -12 * s, 16 * s, 24 * s, 4 * s);
+                    ctx.fillStyle = canGradient;
+                    ctx.fill();
+                    ctx.lineWidth = 1.8 * s;
+                    ctx.strokeStyle = "#174e60";
+                    ctx.stroke();
+
+                    ctx.fillStyle = "#eefeff";
+                    ctx.fillRect(-3 * s, -16 * s, 7 * s, 4 * s);
+                    ctx.fillRect(3 * s, -18 * s, 6 * s, 3 * s);
+
+                    ctx.beginPath();
+                    ctx.moveTo(2 * s, -8 * s);
+                    ctx.lineTo(-3 * s, 0);
+                    ctx.lineTo(1 * s, 0);
+                    ctx.lineTo(-1 * s, 7 * s);
+                    ctx.lineTo(5 * s, -2 * s);
+                    ctx.lineTo(1 * s, -2 * s);
+                    ctx.closePath();
+                    ctx.fillStyle = "#fff4a6";
+                    ctx.fill();
+                } else {
+                    // Medicine-pill collectible.
+                    ctx.rotate(-0.55);
+                    roundedRectPath(ctx, -8 * s, -13 * s, 16 * s, 26 * s, 8 * s);
+                    ctx.fillStyle = "#fff8ef";
+                    ctx.fill();
+
+                    ctx.save();
+                    roundedRectPath(ctx, -8 * s, -13 * s, 16 * s, 26 * s, 8 * s);
+                    ctx.clip();
+                    ctx.fillStyle = "#ed526b";
+                    ctx.fillRect(0, -14 * s, 10 * s, 28 * s);
+                    ctx.restore();
+
+                    roundedRectPath(ctx, -8 * s, -13 * s, 16 * s, 26 * s, 8 * s);
+                    ctx.lineWidth = 1.8 * s;
+                    ctx.strokeStyle = "#174e60";
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(0, -12 * s);
+                    ctx.lineTo(0, 12 * s);
+                    ctx.strokeStyle = "rgba(23,78,96,.36)";
+                    ctx.lineWidth = 1 * s;
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(3 * s, -3 * s);
+                    ctx.lineTo(3 * s, 4 * s);
+                    ctx.moveTo(0, 0.5 * s);
+                    ctx.lineTo(6 * s, 0.5 * s);
+                    ctx.strokeStyle = "#fff";
+                    ctx.lineWidth = 2 * s;
+                    ctx.lineCap = "round";
+                    ctx.stroke();
+                }
+
+                ctx.fillStyle = "#fff";
+                ctx.fillRect(-15 * s, -11 * s, 3 * s, 3 * s);
+                ctx.fillRect(11 * s, 9 * s, 2 * s, 2 * s);
+
+                ctx.restore();
+            }
+            function drawPipe(pipe, now) {
+                const topEdge = pipe.center - pipe.gap / 2;
+                const bottomEdge = pipe.center + pipe.gap / 2;
+                const capHeight = 25;
+                const bodyX = pipe.x + 4;
+                const bodyWidth = pipe.width - 8;
+                drawPipeBody(bodyX, -18, bodyWidth, topEdge - capHeight + 20);
+                drawPipeCap(pipe.x - 7, topEdge - capHeight, pipe.width + 14, capHeight + 2);
+                drawPipeCap(pipe.x - 7, bottomEdge - 1, pipe.width + 14, capHeight + 2);
+                drawPipeBody(
+                    bodyX,
+                    bottomEdge + capHeight - 8,
+                    bodyWidth,
+                    groundY() - (bottomEdge + capHeight - 8) + 15
+                );
+                if (pipe.powerup && !pipe.powerup.taken) {
+                    drawPowerup(pipe.powerup, pipe, now);
+                }
+            }
+            function drawGround() {
+                const w = game.width;
+                const h = game.height;
+                const gy = groundY();
+                ctx.fillStyle = "#71c94e";
+                ctx.fillRect(0, gy, w, 15);
+                ctx.fillStyle = "#c7f074";
+                ctx.fillRect(0, gy, w, 4);
+                ctx.fillStyle = "#e4bb78";
+                ctx.fillRect(0, gy + 13, w, h - gy - 13);
+                const s = scale();
+                const tile = 42 * s;
+                const offset = mod(game.scroll * 0.82, tile);
+                ctx.fillStyle = "rgba(156,111,58,.16)";
+                for (let x = -offset; x < w + tile; x += tile) {
+                    ctx.fillRect(x + 7 * s, gy + 28 * s, 16 * s, 3 * s);
+                    ctx.fillRect(x + 23 * s, gy + 49 * s, 9 * s, 3 * s);
+                }
+                ctx.fillStyle = "#4dae48";
+                for (let x = -mod(game.scroll * 0.82, 25 * s); x < w + 20; x += 25 * s) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, gy + 14);
+                    ctx.lineTo(x + 4 * s, gy + 8);
+                    ctx.lineTo(x + 6 * s, gy + 14);
+                    ctx.fill();
+                }
+            }
+            function emitParticles(x, y, color, count, stars = false) {
+                for (let i = 0; i < count; i++) {
+                    const angle = rand(0, Math.PI * 2);
+                    const speed = rand(38, 155) * scale();
+                    const life = rand(0.28, 0.62);
+                    game.particles.push({
+                        x, y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 25 * scale(),
+                        life,
+                        maxLife: life,
+                        size: rand(2, 5) * scale(),
+                        color,
+                        star: stars && Math.random() > 0.35,
+                        rotation: rand(0, Math.PI)
+                    });
+                }
+            }
+            function updateParticles(dt) {
+                for (const particle of game.particles) {
+                    particle.life -= dt;
+                    particle.x += particle.vx * dt;
+                    particle.y += particle.vy * dt;
+                    particle.vy += 190 * scale() * dt;
+                    particle.rotation += dt * 4;
+                }
+                game.particles = game.particles.filter((particle) => particle.life > 0);
+            }
+            function drawParticles() {
+                ctx.save();
+                for (const particle of game.particles) {
+                    const alpha = clamp(particle.life / particle.maxLife, 0, 1);
+                    ctx.globalAlpha = alpha;
+                    ctx.fillStyle = particle.color;
+                    if (particle.star) {
+                        ctx.save();
+                        ctx.translate(particle.x, particle.y);
+                        ctx.rotate(particle.rotation);
+                        ctx.fillRect(
+                            -particle.size / 2,
+                            -particle.size / 2,
+                            particle.size,
+                            particle.size
+                        );
+                        ctx.restore();
+                    } else {
+                        ctx.beginPath();
+                        ctx.arc(particle.x, particle.y, particle.size * alpha, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+                ctx.restore();
+            }
+            function drawCharacter(now) {
+                if (!game.bird || !portraitLoaded || !characterImage.naturalWidth) return;
+                const dimensions = spriteDimensions();
+                const active = game.boostTimer > 0 || game.invincibleTimer > 0;
+                const blinking = active && Math.floor(now * 9) % 2 === 1;
+                const angle = clamp(game.bird.vy / (1050 * scale()), -0.24, 0.34);
+                ctx.save();
+                ctx.translate(game.bird.x, game.bird.y);
+                ctx.rotate(angle);
+                if (active) {
+                    ctx.save();
+                    ctx.globalAlpha = 0.48;
+                    ctx.strokeStyle = game.invincibleTimer > 0 ? "#ffe36d" : "#73f1f4";
+                    ctx.lineWidth = 2 * scale();
+                    ctx.setLineDash([5 * scale(), 4 * scale()]);
+                    ctx.beginPath();
+                    ctx.ellipse(
+                        0,
+                        0,
+                        dimensions.width / 2 + 10 * scale(),
+                        dimensions.height / 2 + 9 * scale(),
+                        0,
+                        0,
+                        Math.PI * 2
+                    );
+                    ctx.stroke();
+                    ctx.restore();
+                }
+                if (game.boostTimer > 0) {
+                    ctx.save();
+                    ctx.globalAlpha = 0.38;
+                    ctx.strokeStyle = "#77eff5";
+                    ctx.lineWidth = 2 * scale();
+                    for (let i = 0; i < 3; i++) {
+                        const y = (i - 1) * 7 * scale();
+                        ctx.beginPath();
+                        ctx.moveTo(-dimensions.width / 2 - 7 * scale(), y);
+                        ctx.lineTo(-dimensions.width / 2 - (17 + i * 4) * scale(), y);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                }
+                // Display the supplied image directly: no frame, crop, filter, or added wings.
+                ctx.globalAlpha = blinking ? 0.22 : 1;
+                ctx.imageSmoothingEnabled = false;
+                ctx.drawImage(
+                    characterImage,
+                    -dimensions.width / 2,
+                    -dimensions.height / 2,
+                    dimensions.width,
+                    dimensions.height
+                );
+                ctx.restore();
+            }
+            function drawWorld(now) {
+                if (!game.width || !game.height) return;
+                drawSky();
+                drawHills();
+                if (game.state !== "title") {
+                    for (const pipe of game.pipes) drawPipe(pipe, now);
+                }
+                drawGround();
+                drawParticles();
+                if (game.state !== "title") drawCharacter(now);
+            }
+
+            function speedForLevel(level) {
+                return Math.min((156 + (level - 1) * 11) * scale(), 260 * scale());
+            }
+            function movementSpeed() {
+                const speed = speedForLevel(game.level);
+                if (game.boostTimer <= 0) return speed;
+                return Math.min(speed * BOOST_MULTIPLIER, 340 * scale());
+            }
+            function showGameToast(message, duration = 1600) {
+                ui.levelToast.textContent = message;
+                ui.levelToast.classList.add("show");
+                window.clearTimeout(showGameToast.timer);
+                showGameToast.timer = window.setTimeout(() => {
+                    ui.levelToast.classList.remove("show");
+                }, duration);
+            }
+            function showLevelToast(level) {
+                showGameToast(
+                    `LEVEL ${String(level).padStart(2, "0")} · ${nameForLevel(level)}`
+                );
+            }
+            function collectPowerup(powerup) {
+                if (!powerup || powerup.taken) return;
+                powerup.taken = true;
+                if (powerup.type === "boost") {
+                    game.boostTimer = POWERUP_SECONDS;
+                    game.bird.vy = Math.min(game.bird.vy, -155 * scale());
+                    emitParticles(game.bird.x, game.bird.y, "#69e9ef", 18, true);
+                    showGameToast("MOVE-ON SPRAY · SPEED + SPRING!");
+                    playEffect("boost");
+                } else {
+                    game.invincibleTimer = POWERUP_SECONDS;
+                    emitParticles(game.bird.x, game.bird.y, "#ff7188", 18, true);
+                    showGameToast("MED PILL · 5s PIPE SHIELD!");
+                    playEffect("shield");
+                }
+                updatePowerHud();
+            }
+            function awardPoint() {
+                game.score += 1;
+                if (game.score > game.best) {
+                    game.best = game.score;
+                    game.newRecord = true;
+                    storageSet(STORE_BEST, game.best);
+                }
+                const previousLevel = game.level;
+                game.level = levelForScore(game.score);
+                updateHud();
+                if (game.level > previousLevel) {
+                    showLevelToast(game.level);
+                    playEffect("level");
+                } else {
+                    playEffect("score");
+                }
+                emitParticles(
+                    game.bird.x + 19 * scale(),
+                    game.bird.y - 8 * scale(),
+                    "#ffd44f",
+                    8,
+                    true
+                );
+            }
+            function beginCrash() {
+                if (game.state !== "playing") return;
+                game.state = "crashing";
+                game.crashTimer = 0;
+                game.bird.vy = Math.max(game.bird.vy, -100 * scale());
+                emitParticles(game.bird.x, game.bird.y, "#ffbd56", 14, true);
+                playEffect("hit");
+                stage.classList.remove("impact");
+                void stage.offsetWidth;
+                stage.classList.add("impact");
+                window.setTimeout(() => stage.classList.remove("impact"), 380);
+                updatePowerHud();
+            }
+            function update(dt, now) {
+                const s = scale();
+                if (game.state === "title") {
+                    game.scroll += dt * 25 * s;
+                    updateParticles(dt);
+                    return;
+                }
+                if (game.state === "ready") {
+                    game.scroll += dt * 17 * s;
+                    game.bird.y = game.readyY + Math.sin(now * 2.5) * 5 * s;
+                    updateParticles(dt);
+                    return;
+                }
+                if (game.state === "playing") {
+                    game.boostTimer = Math.max(0, game.boostTimer - dt);
+                    game.invincibleTimer = Math.max(0, game.invincibleTimer - dt);
+                    const speed = movementSpeed();
+                    game.scroll += speed * dt;
+                    const gravity = 1450 * s * (game.boostTimer > 0 ? 0.94 : 1);
+                    game.bird.vy = Math.min(game.bird.vy + gravity * dt, 650 * s);
+                    game.bird.y += game.bird.vy * dt;
+                    for (const pipe of game.pipes) {
+                        pipe.x -= speed * dt;
+                        if (pipe.powerup && !pipe.powerup.taken) {
+                            const item = powerupPosition(pipe, now);
+                            const reach = birdRadius() + 17 * s;
+                            const dx = game.bird.x - item.x;
+                            const dy = game.bird.y - item.y;
+                            if (dx * dx + dy * dy < reach * reach) {
+                                collectPowerup(pipe.powerup);
+                            }
+                        }
+                        if (!pipe.passed && pipe.x + pipe.width + 7 < game.bird.x) {
+                            pipe.passed = true;
+                            awardPoint();
+                        }
+                    }
+                    const spacing = Math.max(game.width * 0.78, pipeWidth() + 138 * s);
+                    if (game.pipes.length) {
+                        const lastPipe = game.pipes[game.pipes.length - 1];
+                        if (lastPipe.x <= game.width - spacing) {
+                            game.pipes.push(makePipe(lastPipe.x + spacing, game.level));
+                        }
+                    }
+                    game.pipes = game.pipes.filter((pipe) => pipe.x + pipe.width + 24 > 0);
+                    const radius = birdRadius();
+                    const floor = groundY();
+                    // The medicine protects against pipes, not the ceiling or ground.
+                    if (game.bird.y - radius < 0 || game.bird.y + radius > floor) {
+                        beginCrash();
+                    } else if (game.invincibleTimer <= 0) {
+                        for (const pipe of game.pipes) {
+                            const overlapsX =
+                                game.bird.x + radius > pipe.x - 7 &&
+                                game.bird.x - radius < pipe.x + pipe.width + 7;
+                            if (!overlapsX) continue;
+                            const gapTop = pipe.center - pipe.gap / 2;
+                            const gapBottom = pipe.center + pipe.gap / 2;
+                            if (game.bird.y - radius < gapTop ||
+                                game.bird.y + radius > gapBottom) {
+                                beginCrash();
+                                break;
+                            }
+                        }
+                    }
+                    updateParticles(dt);
+                    return;
+                }
+                if (game.state === "crashing") {
+                    game.crashTimer += dt;
+                    game.bird.vy = Math.min(game.bird.vy + 1450 * s * dt, 650 * s);
+                    game.bird.y += game.bird.vy * dt;
+                    const radius = birdRadius();
+                    const floor = groundY();
+                    if (game.bird.y + radius > floor) {
+                        game.bird.y = floor - radius;
+                        game.bird.vy = 0;
+                    }
+                    if (game.bird.y - radius < 0) {
+                        game.bird.y = radius;
+                    }
+                    updateParticles(dt);
+                    if (game.crashTimer >= 0.38) {
+                        game.state = "over";
+                        syncUI();
+                        playEffect("over");
+                    }
+                    return;
+                }
+                updateParticles(dt);
+            }
+            function frame(timestamp) {
+                const now = timestamp / 1000;
+                const dt = game.lastTime
+                    ? Math.min((timestamp - game.lastTime) / 1000, 0.034)
+                    : 0;
+                game.lastTime = timestamp;
+                update(dt, now);
+                updatePowerHud();
+                drawWorld(now);
+                requestAnimationFrame(frame);
+            }
+
+            let audioContext = null;
+            let masterGain = null;
+            let musicBus = null;
+            let sfxBus = null;
+            let musicTimer = null;
+            let musicStep = 0;
+            let muted = storageGet(STORE_MUTED, "0") === "1";
+
+            function updateSoundButton() {
+                ui.soundBtn.setAttribute("aria-pressed", String(muted));
+                ui.soundBtn.setAttribute("aria-label", muted ? "Turn sound on" : "Mute sound");
+                ui.soundBtn.innerHTML = muted
+                    ? `
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 10v4h4l5 4V6l-5 4H4Z"
+                    stroke="currentColor" stroke-width="1.8"
+                    stroke-linejoin="round"/>
+              <path d="m17 9 5 6m0-6-5 6"
+                    stroke="currentColor" stroke-width="1.8"
+                    stroke-linecap="round"/>
+            </svg>
+          `
+                    : `
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 10v4h4l5 4V6l-5 4H4Z"
+                    stroke="currentColor" stroke-width="1.8"
+                    stroke-linejoin="round"/>
+              <path d="M16 9a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10"
+                    stroke="currentColor" stroke-width="1.8"
+                    stroke-linecap="round"/>
+            </svg>
+          `;
+            }
+            function applyMute() {
+                if (audioContext && masterGain) {
+                    masterGain.gain.setTargetAtTime(
+                        muted ? 0 : 0.62,
+                        audioContext.currentTime,
+                        0.035
+                    );
+                }
+                storageSet(STORE_MUTED, muted ? "1" : "0");
+                updateSoundButton();
+            }
+            function synthNote(frequency, duration, volume, bus, type = "sine", slideTo = null) {
+                if (!audioContext || !bus) return;
+                const now = audioContext.currentTime;
+                const oscillator = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                oscillator.type = type;
+                oscillator.frequency.setValueAtTime(Math.max(35, frequency), now);
+                if (slideTo) {
+                    oscillator.frequency.exponentialRampToValueAtTime(
+                        Math.max(35, slideTo),
+                        now + duration
+                    );
+                }
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), now + 0.022);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+                oscillator.connect(gain);
+                gain.connect(bus);
+                oscillator.start(now);
+                oscillator.stop(now + duration + 0.025);
+            }
+            function scheduleMusicNote() {
+                if (!audioContext || muted) return;
+                const melody = [659.25, 783.99, 880, 783.99, 659.25, 587.33, 698.46, 783.99];
+                const note = melody[musicStep % melody.length];
+                synthNote(note, 0.34, 0.038, musicBus, "sine");
+                if (musicStep % 4 === 0) {
+                    synthNote(note / 2, 0.56, 0.012, musicBus, "triangle");
+                }
+                musicStep += 1;
+            }
+            function unlockAudio() {
+                try {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioContextClass) return;
+                    if (!audioContext) {
+                        audioContext = new AudioContextClass();
+                        masterGain = audioContext.createGain();
+                        musicBus = audioContext.createGain();
+                        sfxBus = audioContext.createGain();
+                        masterGain.gain.value = muted ? 0 : 0.62;
+                        musicBus.gain.value = 0.52;
+                        sfxBus.gain.value = 0.78;
+                        musicBus.connect(masterGain);
+                        sfxBus.connect(masterGain);
+                        masterGain.connect(audioContext.destination);
+                    }
+                    if (audioContext.state === "suspended") audioContext.resume();
+                    if (!musicTimer) {
+                        scheduleMusicNote();
+                        musicTimer = window.setInterval(scheduleMusicNote, 540);
+                    }
+                } catch (_) {
+                    // The game remains playable if Web Audio is unavailable.
+                }
+            }
+            function playEffect(kind) {
+                if (!audioContext || muted) return;
+                if (kind === "flap") {
+                    synthNote(480, 0.12, 0.075, sfxBus, "sine", 680);
+                } else if (kind === "score") {
+                    synthNote(810, 0.13, 0.075, sfxBus, "sine", 1020);
+                    window.setTimeout(() => synthNote(1040, 0.16, 0.055, sfxBus, "sine"), 65);
+                } else if (kind === "level") {
+                    synthNote(660, 0.19, 0.07, sfxBus, "triangle", 990);
+                    window.setTimeout(() => synthNote(990, 0.2, 0.06, sfxBus, "sine", 1240), 100);
+                } else if (kind === "boost") {
+                    synthNote(520, 0.16, 0.08, sfxBus, "triangle", 900);
+                    window.setTimeout(() => synthNote(900, 0.18, 0.06, sfxBus, "sine", 1320), 80);
+                } else if (kind === "shield") {
+                    synthNote(740, 0.18, 0.07, sfxBus, "sine", 1110);
+                    window.setTimeout(() => synthNote(1110, 0.22, 0.06, sfxBus, "triangle", 1480), 90);
+                } else if (kind === "hit") {
+                    synthNote(190, 0.22, 0.12, sfxBus, "triangle", 65);
+                } else if (kind === "over") {
+                    synthNote(390, 0.28, 0.045, sfxBus, "sine", 210);
+                }
+            }
+            function toggleMute() {
+                muted = !muted;
+                unlockAudio();
+                applyMute();
+            }
+            ui.soundBtn.addEventListener("click", toggleMute);
+            updateSoundButton();
+
+            let deferredInstallPrompt = null;
+            const isStandalone =
+                window.matchMedia &&
+                window.matchMedia("(display-mode: standalone)").matches;
+            if ((isStandalone || navigator.standalone === true) && ui.installBtn) {
+                ui.installBtn.hidden = true;
+            }
+            window.addEventListener("beforeinstallprompt", (event) => {
+                event.preventDefault();
+                deferredInstallPrompt = event;
+                ui.installBtn.hidden = false;
+            });
+            ui.installBtn.addEventListener("click", async () => {
+                if (deferredInstallPrompt) {
+                    deferredInstallPrompt.prompt();
+                    await deferredInstallPrompt.userChoice;
+                    deferredInstallPrompt = null;
+                } else {
+                    showNotice("Use your browser menu and choose “Add to Home Screen” to install.");
+                }
+            });
+            function showNotice(message) {
+                ui.noticeToast.textContent = message;
+                ui.noticeToast.classList.add("show");
+                window.clearTimeout(showNotice.timer);
+                showNotice.timer = window.setTimeout(() => {
+                    ui.noticeToast.classList.remove("show");
+                }, 2600);
+            }
+            window.addEventListener("appinstalled", () => {
+                ui.installBtn.hidden = true;
+                showNotice("Flappy Ambavane is installed!");
+            });
+
+            if (
+                "serviceWorker" in navigator &&
+                (
+                    location.protocol === "https:" ||
+                    location.hostname === "localhost" ||
+                    location.hostname === "127.0.0.1"
+                )
+            ) {
+                window.addEventListener("load", () => {
+                    navigator.serviceWorker.register("./sw.js").catch(() => { });
+                });
+            }
+
+            syncUI();
+            tryLoadCharacter();
+            tryLoadSprayArtwork();
+            requestAnimationFrame(frame);
+        })();
+    </script>
+</body>
+
+</html>

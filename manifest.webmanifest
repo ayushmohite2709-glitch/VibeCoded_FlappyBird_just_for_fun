@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Flappy Ambavane",
+  "short_name": "Ambavane",
+  "description": "A one-tap retro sky arcade game.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#63c9ec",
+  "theme_color": "#63c9ec",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
